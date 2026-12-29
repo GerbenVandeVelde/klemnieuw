@@ -1,0 +1,214 @@
+---
+import Base from '../layouts/Base.astro';
+import { bieren, euro, product, products } from '../data/shop';
+import { site } from '../data/site';
+
+const box = product('proeversbox');
+const kaarten = products.filter((p) => p !== box).map((p) => {
+  const bier = bieren.find((b) => b.slug === p.slug);
+  const inkt = bier?.inkt ?? p.inkt ?? '#161412';
+  return {
+    ...p,
+    inkt,
+    kleur: bier?.kleur ?? p.kleur ?? '#ebe9e6',
+    tegen: inkt === '#161412' ? '#ffffff' : '#161412',
+    extra: bier?.alcohol ?? p.extra,
+    beeld: bier ? `/images/${p.slug}-900.webp` : p.beeld!,
+    klein: bier && `/images/${p.slug}-400.webp 400w, /images/${p.slug}-900.webp 900w`,
+  };
+});
+const filters = ['Alles', 'Hellegat', 'Rupeliaan', 'Cadeau'];
+---
+<Base title="Shop" description="Bestel Hellegat, Rupeliaan, de proeversbox, glazen en geschenken van Brouwerij De Klem.">
+<button slot="knop" type="button" class="tik mandknop" aria-expanded="false" aria-controls="mand">Mand (<span id="aantal">0</span>)</button>
+<div slot="paneel" id="mand" class="mand dicht" role="region" aria-label="Winkelmand" data-email={site.shopEmail}>
+<h2>Je mand</h2>
+<div id="regels"></div>
+<p id="leeg">Nog leeg. Begin met een proeversbox?</p>
+<div class="totaal"><strong>Totaal</strong><span class="slab" id="totaal">{euro(0)}</span></div>
+<button type="button" class="btn d" id="bestel" disabled>Bestel via e-mail</button>
+<p role="status" id="melding"></p>
+</div>
+<main class="winkel">
+<h1>Bier in huis</h1>
+<section class="box" id="proeversbox">
+<div class="boxtekst">
+<div><h2>Proeversbox</h2><p>24 flesjes van 33 cl, om alles eens te proeven: 6 Blond, 4 Bruin, 6 Tripel, 4 Rupeliaan en 4 Rouge.</p></div>
+<button type="button" class="btn d" data-koop={`${box.slug}|${box.varianten[0].naam}`}>In de mand voor {euro(box.varianten[0].prijs)}</button>
+</div>
+<div class="rek" aria-hidden="true">{bieren.map((b) => <img src={`/images/${b.slug}-400.webp`} alt="" width="400" height="587" />)}</div>
+</section>
+<div class="filter" role="group" aria-label="Filter">{filters.map((f, i) => <button type="button" class:list={{ aan: !i }} aria-pressed={i ? 'false' : 'true'} data-filter={f}>{f}</button>)}</div>
+<section class="vak" aria-label="Producten">
+{kaarten.map((p) => (
+<article class="kaart" id={p.slug} data-groep={p.groep} style={`--kleur: ${p.kleur}; --inkt: ${p.inkt}; --tegen: ${p.tegen}`}>
+<div class="beeld"><img src={p.beeld} srcset={p.klein} sizes="260px" alt={p.naam} loading="lazy" /></div>
+<div class="info">
+<div class="kopje"><h2>{p.naam}</h2><strong>{p.extra}</strong></div>
+<div class="maat" role="group" aria-label={`Keuze voor ${p.naam}`}>{p.varianten.map((v, i) => <button type="button" class="tik" aria-pressed={i ? 'false' : 'true'} data-variant={v.naam} data-prijs={euro(v.prijs)}>{v.naam}</button>)}</div>
+<div class="onder"><span class="slab prijs">{euro(p.varianten[0].prijs)}</span><button type="button" class="btn inkt" data-koop={`${p.slug}|${p.varianten[0].naam}`} aria-label={`${p.naam} in de mand`}>In de mand</button></div>
+</div>
+</article>
+))}
+</section>
+</main>
+</Base>
+<script>
+  import { euro, products } from '../data/shop';
+
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const paneel = $('#mand');
+  const mandknop = $('.mandknop');
+  const bestel = $<HTMLButtonElement>('#bestel');
+
+  // Elke regel in de mand heeft als sleutel "product|keuze".
+  const prijzen = new Map(products.flatMap((p) => p.varianten.map((v) => [`${p.slug}|${v.naam}`, { naam: p.naam, keuze: v.naam, prijs: v.prijs }] as const)));
+  let mand: Record<string, number> = {};
+  try {
+    const bewaard = JSON.parse(localStorage.getItem('mand') ?? '{}');
+    for (const k in bewaard) if (prijzen.has(k) && Number.isInteger(bewaard[k]) && bewaard[k] > 0) mand[k] = bewaard[k];
+  } catch {}
+
+  const totaal = () => Object.entries(mand).reduce((som, [k, n]) => som + n * prijzen.get(k)!.prijs, 0);
+
+  const knop = (teken: string, label: string, stap: number, sleutel: string) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tik';
+    b.textContent = teken;
+    b.setAttribute('aria-label', label);
+    b.dataset.stap = String(stap);
+    b.dataset.sleutel = sleutel;
+    return b;
+  };
+
+  function toon() {
+    const regels = Object.entries(mand).map(([k, n]) => {
+      const p = prijzen.get(k)!;
+      const rij = document.createElement('div');
+      rij.className = 'regel';
+      const tekst = document.createElement('div');
+      const naam = document.createElement('strong');
+      naam.textContent = p.naam;
+      const keuze = document.createElement('span');
+      keuze.textContent = `${p.keuze}, ${euro(p.prijs)}`;
+      tekst.append(naam, keuze);
+      const aantal = document.createElement('b');
+      aantal.textContent = String(n);
+      rij.append(tekst, knop('−', `Eén minder: ${p.naam}, ${p.keuze}`, -1, k), aantal, knop('+', `Eén meer: ${p.naam}, ${p.keuze}`, 1, k));
+      return rij;
+    });
+    $('#regels').replaceChildren(...regels);
+    $('#leeg').hidden = regels.length > 0;
+    $('#totaal').textContent = euro(totaal());
+    $('#aantal').textContent = String(Object.values(mand).reduce((a, n) => a + n, 0));
+    bestel.disabled = !regels.length;
+    $('#melding').textContent = '';
+  }
+
+  function wijzig(sleutel: string, stap: number) {
+    const n = (mand[sleutel] ?? 0) + stap;
+    if (n > 0) mand[sleutel] = n;
+    else delete mand[sleutel];
+    try { localStorage.setItem('mand', JSON.stringify(mand)); } catch {}
+    toon();
+  }
+
+  const open = (aan: boolean) => {
+    paneel.classList.toggle('dicht', !aan);
+    mandknop.setAttribute('aria-expanded', String(aan));
+    if (aan) document.dispatchEvent(new Event('mand-open'));
+  };
+  mandknop.addEventListener('click', () => open(paneel.classList.contains('dicht')));
+  document.addEventListener('menu-open', () => open(false));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') open(false); });
+  document.addEventListener('pointerdown', (e) => {
+    const t = e.target as Element;
+    if (!t.closest('#mand, .mandknop')) open(false);
+  });
+
+  $('#regels').addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLElement>('[data-stap]');
+    if (!b) return;
+    const { sleutel, stap } = b.dataset;
+    wijzig(sleutel!, Number(stap));
+    // De regels zijn opnieuw getekend: zet de focus terug op dezelfde knop.
+    const zelfde = [...document.querySelectorAll<HTMLElement>('#regels [data-stap]')].find((x) => x.dataset.sleutel === sleutel && x.dataset.stap === stap);
+    (zelfde ?? mandknop).focus();
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-koop]').forEach((b) => {
+    const tekst = b.textContent!;
+    let klok = 0;
+    b.addEventListener('click', () => {
+      wijzig(b.dataset.koop!, 1);
+      b.textContent = 'Toegevoegd';
+      clearTimeout(klok);
+      klok = window.setTimeout(() => (b.textContent = tekst), 1200);
+    });
+  });
+
+  document.querySelectorAll<HTMLElement>('.kaart').forEach((kaart) => {
+    const keuzes = [...kaart.querySelectorAll<HTMLElement>('[data-variant]')];
+    keuzes.forEach((k) => k.addEventListener('click', () => {
+      keuzes.forEach((x) => x.setAttribute('aria-pressed', String(x === k)));
+      kaart.querySelector('.prijs')!.textContent = k.dataset.prijs!;
+      kaart.querySelector<HTMLElement>('[data-koop]')!.dataset.koop = `${kaart.id}|${k.dataset.variant}`;
+    }));
+  });
+
+  const filters = [...document.querySelectorAll<HTMLElement>('[data-filter]')];
+  filters.forEach((f) => f.addEventListener('click', () => {
+    filters.forEach((x) => {
+      x.classList.toggle('aan', x === f);
+      x.setAttribute('aria-pressed', String(x === f));
+    });
+    document.querySelectorAll<HTMLElement>('.kaart').forEach((k) => (k.hidden = f.dataset.filter !== 'Alles' && k.dataset.groep !== f.dataset.filter));
+  }));
+
+  // Nog geen online betaling: de knop maakt een bestelmail. Hier kan later Mollie komen.
+  bestel.addEventListener('click', () => {
+    const regels = Object.entries(mand).map(([k, n]) => {
+      const p = prijzen.get(k)!;
+      return `${n} x ${p.naam} (${p.keuze}), ${euro(p.prijs)} per stuk`;
+    });
+    const body = ['Hallo,', '', 'Ik wil graag bestellen:', ...regels, '', `Totaal: ${euro(totaal())}`, '', 'Naam:', 'Telefoonnummer:', ''].join('\r\n');
+    location.href = `mailto:${paneel.dataset.email}?subject=${encodeURIComponent('Bestelling via de website')}&body=${encodeURIComponent(body)}`;
+    $('#melding').textContent = `Je mailprogramma opent met je bestelling. Verstuur ze daar. Opent er niets? Mail dan naar ${paneel.dataset.email}.`;
+  });
+
+  toon();
+</script>
+<style is:global>
+.box{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);background:#ffd34d;border-radius:4px;overflow:hidden;min-height:440px}
+.rek img{height:auto}
+.rek{display:flex;align-items:flex-end;justify-content:center;padding:24px 24px 0 0}.rek img{width:26%;margin-left:-6.5%;margin-bottom:12px}
+.filter{display:flex;flex-wrap:wrap;gap:8px}.filter button{min-height:44px;padding:0 20px;border-radius:4px;font-weight:700;background:#ebe9e6;transition:transform 160ms cubic-bezier(.23,1,.32,1),background-color 200ms ease}
+.k .filter button.aan{background:#161412;color:#fff}
+.vak{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kaart{border-radius:4px;overflow:hidden;display:flex;flex-direction:column}
+.beeld{height:370px;display:flex;align-items:center;justify-content:center;padding:18px;overflow:hidden}.beeld img{max-height:100%;width:auto;object-fit:contain;transition:transform 300ms cubic-bezier(.23,1,.32,1)}
+.info{padding:4px 26px 26px;display:grid;gap:16px;margin-top:auto}
+.maat{display:flex;flex-wrap:wrap;gap:6px;min-height:44px}.maat button{min-height:44px;padding:0 13px;border-radius:4px;font-weight:700;font-size:15px}
+.mand{position:absolute;right:clamp(10px,4vw,56px);top:84px;width:min(400px,calc(100% - 20px));background:#fff;color:#161412;border-radius:6px;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,.35);transform-origin:top right;transition:transform 200ms cubic-bezier(.23,1,.32,1),opacity 180ms ease,visibility 200ms}
+.mand.dicht{opacity:0;transform:scale(.96);visibility:hidden}
+@media(hover:hover) and (pointer:fine){.kaart:hover .beeld img{transform:scale(1.04)}}
+@media(max-width:1000px){.vak{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.vak,.box{grid-template-columns:minmax(0,1fr)}.rek{order:-1;padding:20px 0 0 6%}.beeld{height:330px}}
+
+.k .mandknop{background:#ffd34d;color:#161412;border-radius:4px;padding:0 18px;white-space:pre}
+.mand{max-height:calc(100vh - 100px);overflow-y:auto}
+.mand h2{font-size:26px;margin-bottom:14px}
+.regel{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #dcd9d5}.regel div{flex:1}.regel strong{display:block}.regel span{font-size:15px;color:#55504b}
+.k .regel .tik{width:44px;height:44px;background:#ebe9e6;border-radius:4px;font-size:20px}.regel b{min-width:1.4em;text-align:center}
+.totaal{display:flex;justify-content:space-between;align-items:baseline;border-top:3px solid #161412;margin-top:6px;padding:14px 0}.totaal .slab{font-size:26px}
+.mand .btn{width:100%}.k .btn:disabled{background:#cfccc7;color:#55504b;cursor:default;transform:none}#melding{font-size:15px;margin-top:10px}
+.winkel{max-width:1440px;margin:auto;padding:clamp(28px,4vw,56px) clamp(10px,4vw,56px) clamp(56px,7vw,96px)}
+.winkel h1{font-size:clamp(48px,7.4vw,108px);margin-bottom:clamp(24px,3vw,40px)}
+.boxtekst{padding:clamp(26px,3.4vw,52px);display:flex;flex-direction:column;justify-content:space-between;gap:26px;align-items:flex-start}.boxtekst h2{font-size:clamp(38px,4.4vw,62px);margin-bottom:16px}.boxtekst p{font-size:19px}
+.filter{margin:28px 0 14px}
+.kaart{background:var(--kleur);color:var(--inkt);scroll-margin-top:100px}.kaart[hidden]{display:none}.beeld img{border-radius:4px}
+.kopje,.onder{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.onder{align-items:center}.kopje h2{font-size:30px}.prijs{font-size:28px;white-space:nowrap}
+.k .maat button{box-shadow:inset 0 0 0 2px var(--inkt)}.k .maat button[aria-pressed=true],.k .btn.inkt{background:var(--inkt);color:var(--tegen)}.k .btn.inkt{min-width:142px}
+@media(max-width:760px){.nav>.mandknop{margin-left:auto}.nav>.mandknop+.m{margin-left:0}}
+</style>

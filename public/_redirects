@@ -1,0 +1,5 @@
+/about /brouwerij 301
+/catalogue /assortiment 301
+/contact-us /contact 301
+/shop/:product /shop 301
+/shop/categorie/:categorie /shop 301

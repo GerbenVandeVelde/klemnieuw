@@ -1,0 +1,106 @@
+---
+import Base from '../layouts/Base.astro';
+import { bieren, euro, product } from '../data/shop';
+
+const eerste = bieren[0];
+const prijs = (slug: string) => euro(product(slug).varianten[0].prijs);
+---
+<Base title="Assortiment" description="De bieren van Brouwerij De Klem: Hellegat Blond, Bruin en Tripel, Rupeliaan, Rupeliaan Rouge en de Zoölogie Collectie.">
+<main>
+<section class="held" aria-label="Vaste bieren" style={`background-color: ${eerste.kleur}; color: ${eerste.inkt}`}>
+<div class="toon">
+<div class="tekst">
+<p class="slab" id="merk" style="font-size: clamp(22px, 2.4vw, 34px)">{eerste.merk}</p>
+<h1 id="naam">{eerste.naam}</h1>
+<p id="over" style="font-size: clamp(17px, 1.4vw, 20px); max-width: 46ch; min-height: 4.5em">{eerste.over}</p>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px 16px; margin-top: 26px">
+<a class="btn d" id="koop" href={`/shop#${eerste.slug}`}>In de shop, {prijs(eerste.slug)} per fles</a>
+<span class="slab" id="alcohol" style="font-size: 27px">{eerste.alcohol}</span>
+</div>
+</div>
+<div class="flessen">
+{bieren.map((b, i) => <img src={`/images/${b.slug}-900.webp`} alt={i ? '' : `Fles en glas ${b.merk} ${b.naam}`} width="900" height="1320" fetchpriority={i ? 'low' : 'high'} aria-hidden={i ? 'true' : undefined} style={i ? 'opacity: 0; transform: translateX(9%) scale(.95)' : ''} />)}
+</div>
+</div>
+<div class="kies" role="group" aria-label="Kies een bier">
+{bieren.map((b, i) => <button type="button" class:list={{ aan: !i }} aria-pressed={i ? 'false' : 'true'} style={`background-color: ${b.kleur}; color: ${b.inkt}`} data-bier={JSON.stringify({ ...b, prijs: prijs(b.slug) })}>{b.kort}</button>)}
+</div>
+</section>
+<section class="duo">
+<div class="steen t"><h2>Hellegat, het steenbakkersbier</h2><p>Eeuwen geleden werkten arbeiders in de steenbakkerijen langs de Rupel. Een deel van hun loon was bier. Voor hen brouwen wij Hellegat.</p>
+<div style="width: 100%"><p style="font-weight: 700; margin-bottom: 8px">Ook in beperkte oplage</p><ul class="lijst"><li><span>Hellegat Super Blond</span><strong>7,5%</strong></li><li><span>Hellegat Kriek</span><strong>8%</strong></li><li><span>Hellegat Winter</span><strong>9,5%</strong></li></ul></div></div>
+<div class="steen foto"><img src="/images/hellegat-noten.webp" alt="Glas Hellegat naast noten en kaas" loading="lazy" style="object-position: 60% 40%"></div>
+<div class="steen foto"><img src="/images/rupeliaan-water.webp" alt="Fles en glas Rupeliaan aan het water, met een binnenschip op de achtergrond" loading="lazy" style="object-position: 12% 50%"></div>
+<div class="steen t"><h2>Rupeliaan, vijf gemeenten in één wapenschild</h2><p>Het bier van de Rupelstreek. Op elk etiket staan de symbolen van de vijf gemeenten, als uitnodiging om de streek te ontdekken.</p></div>
+</section>
+<section class="zoo">
+<div style="padding: clamp(40px, 6vw, 88px) clamp(18px, 4vw, 56px); display: grid; gap: 32px; align-content: center; justify-items: start">
+<img src="/images/zoologie-logo.webp" alt="Zoölogie Collectie" style="width: 250px; height: auto">
+<div><h2 style="font-size: clamp(38px, 4.6vw, 64px); margin-bottom: 14px">Nu: Chimpansee</h2>
+<p style="font-size: 19px; max-width: 44ch">Pale Ale van 5,2%. Verfrissend en blond, met late en dry-hopping van fruitige cascade. Op is op, daarna volgt het volgende dier.</p></div>
+<div><p style="font-weight: 700; margin-bottom: 8px">Eerder in de reeks</p><p style="color: #d9d5cf">Damhert, Imperial Stout 8%<br>Aziatische Olifant, Classic IPA 6%<br>Kiekendief, Peated Ale 5,6%</p></div>
+</div>
+<div style="position: relative; min-height: 420px"><img src="/images/zoologie-bier.webp" alt="Fles en glas Zoölogie Pale Ale op een tuintafel" loading="lazy" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%"></div>
+</section>
+
+</main>
+</Base>
+<script>
+  const el = (s: string) => document.querySelector<HTMLElement>(s)!;
+  const knoppen = [...document.querySelectorAll<HTMLButtonElement>('.kies button')];
+  const beelden = [...document.querySelectorAll<HTMLImageElement>('.flessen img')];
+  const kies = (nr: number) => {
+    const b = JSON.parse(knoppen[nr].dataset.bier!);
+    el('.held').style.backgroundColor = b.kleur;
+    el('.held').style.color = b.inkt;
+    el('#merk').textContent = b.merk;
+    el('#naam').textContent = b.naam;
+    el('#over').textContent = b.over;
+    el('#alcohol').textContent = b.alcohol;
+    el('#koop').textContent = `In de shop, ${b.prijs} per fles`;
+    el('#koop').setAttribute('href', `/shop#${b.slug}`);
+    knoppen.forEach((k, i) => {
+      k.classList.toggle('aan', i === nr);
+      k.setAttribute('aria-pressed', String(i === nr));
+    });
+    beelden.forEach((img, i) => {
+      const aan = i === nr;
+      img.style.opacity = aan ? '1' : '0';
+      img.style.transform = aan ? 'translateX(0) scale(1)' : `translateX(${i < nr ? -9 : 9}%) scale(.95)`;
+      img.alt = aan ? `Fles en glas ${b.merk} ${b.naam}` : '';
+      if (aan) img.removeAttribute('aria-hidden');
+      else img.setAttribute('aria-hidden', 'true');
+    });
+  };
+  knoppen.forEach((k, i) => k.addEventListener('click', () => kies(i)));
+</script>
+<style is:global>
+.held{transition:background-color 420ms ease,color 300ms ease;position:relative}
+.toon{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-width:1440px;margin:auto;padding:0 clamp(18px,4vw,56px);min-height:min(660px,44vw)}
+.tekst{align-self:end;padding-bottom:64px;position:relative;z-index:2}
+.tekst h1{font-size:clamp(68px,11.6vw,176px);line-height:.88;margin:6px 0 24px -.04em}
+.flessen{position:relative;height:min(680px,47.2vw);margin-top:-20px}
+.flessen img{position:absolute;right:2%;bottom:10px;height:100%;width:auto;max-width:none;transition:transform 420ms cubic-bezier(.23,1,.32,1),opacity 220ms ease}
+.kies{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;background:#161412;padding:8px 0 0}
+.kies button{height:84px;font-weight:700;font-size:18px;line-height:1.15}
+.kies button.aan{margin-top:-9px;height:93px}
+.muur{display:grid;gap:10px;padding:10px 0;overflow:hidden;background:#fff}
+.laag{display:grid;gap:10px}.steen{border-radius:4px;overflow:hidden;min-height:400px;position:relative}
+.steen.t{padding:clamp(26px,3.2vw,48px);display:flex;flex-direction:column;justify-content:space-between;gap:28px}
+.steen.t h2{font-size:clamp(30px,4.3vw,68px)}.steen>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bar{position:relative;background:#120c1c;color:#fff;overflow:hidden}
+.bar>img{position:absolute;right:0;top:0;height:100%;width:56%;object-fit:cover;object-position:50% 62%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 16%);mask-image:linear-gradient(90deg,transparent,#000 16%)}
+.zoo{display:grid;grid-template-columns:1fr 1fr;background:#161412;color:#fff}
+.tijd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,4vw,64px)}
+@media(max-width:760px){
+.toon{grid-template-columns:1fr;min-height:0}.flessen{order:-1;height:400px;margin:0}.flessen img{right:auto;left:50%;margin-left:-137px}.tekst{padding:8px 0 40px}
+.kies{gap:4px;padding-top:5px}.kies button{height:64px;font-size:13px}.kies button.aan{margin-top:-6px;height:70px}
+.k .laag{grid-template-columns:minmax(0,1fr)!important;margin:0!important}.steen{min-height:300px}.steen.half{display:none}
+.steen.t{min-height:0}.bar>img{position:relative;width:100%;height:360px;-webkit-mask-image:none;mask-image:none}.zoo,.tijd{grid-template-columns:1fr}}
+.held{margin:0 10px 10px;border-radius:4px;overflow:hidden}
+.toon{min-height:min(620px,42vw)}.flessen{height:min(640px,44.5vw);margin-top:20px}
+.zoo{margin:0 10px 10px;border-radius:4px;overflow:hidden}
+.lijst{list-style:none;margin:0;padding:0;font-size:18px;width:100%}.lijst li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:2px solid #cfccc7}
+@media(max-width:760px){.toon{min-height:0}.flessen{height:380px;margin:14px 0 0}.flessen img{margin-left:-130px}.kies button{font-size:12.5px}}
+@media(max-width:760px){.k .steen.t h2{font-size:min(8.4vw,40px)}}
+</style>

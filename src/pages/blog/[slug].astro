@@ -1,0 +1,27 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { formatDate } from '../../data/blog';
+
+export async function getStaticPaths() {
+  return (await getCollection('blog')).map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+const { post } = Astro.props;
+const { Content } = await render(post);
+---
+<Base title={post.data.title} description={post.data.excerpt} image={post.data.image}>
+<main class="bericht">
+<div>
+<time datetime={post.data.date.toISOString().slice(0, 10)}>{formatDate(post.data.date)}</time>
+<h1>{post.data.title}</h1>
+<a class="btn g" href="/blog">Alle berichten</a>
+</div>
+<div class="inhoud"><Content /></div>
+</main>
+</Base>
+<style is:global>
+.bericht{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,80px);align-items:start;padding:clamp(28px,4vw,56px) clamp(18px,4vw,56px) clamp(56px,7vw,96px)}
+.bericht time{display:block;font-weight:700;margin-bottom:12px}.bericht h1{font-size:clamp(38px,4.6vw,68px);margin-bottom:28px}
+.inhoud{font-size:19px;line-height:1.6;max-width:62ch}.inhoud p+p{margin-top:20px}.inhoud img{width:100%;height:auto;border-radius:4px}
+@media(max-width:760px){.bericht{grid-template-columns:minmax(0,1fr)}}
+</style>

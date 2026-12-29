@@ -1,0 +1,41 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../data/site';
+---
+<Base title="Contact" description="Een vraag, een bestelling, een proeverij of bier voor je event? Neem contact op met Brouwerij De Klem in Niel.">
+<main>
+<section class="con">
+<div style="padding: clamp(28px, 4vw, 56px) clamp(8px, 3.3vw, 46px); display: flex; flex-direction: column; justify-content: space-between; gap: 40px">
+<h1 style="font-size: clamp(48px, 6.6vw, 100px)">Waar kunnen we mee helpen?</h1>
+<p style="font-size: 19px; max-width: 36ch">Een vraag, een bestelling, een proeverij of bier voor je event: stuur een bericht en we helpen je graag verder.</p>
+<div class="steen" style="aspect-ratio: 3 / 2"><img src="/images/festival.webp" alt="Hand met een beker De Klem op een festival" style="object-position: 50% 40%"></div>
+</div>
+<form id="contact" data-email={site.email}>
+<label for="naam">Naam<input id="naam" name="naam" autocomplete="name" required></label>
+<label for="mail">E-mail<input id="mail" name="mail" type="email" autocomplete="email" required></label>
+<label for="tel">Telefoon<input id="tel" name="tel" type="tel" autocomplete="tel"></label>
+<label for="bericht" class="lang">Bericht<textarea id="bericht" name="bericht" rows="7" required></textarea></label>
+<button type="submit" class="btn" style="background: #161412; color: #fff">Verstuur bericht</button>
+<p role="status"></p>
+</form>
+</section>
+</main>
+</Base>
+<script>
+  // Zonder mailserver: het formulier opent een ingevulde e-mail in het mailprogramma van de bezoeker.
+  const form = document.querySelector<HTMLFormElement>('#contact')!;
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const d = new FormData(form);
+    const body = [`Naam: ${d.get('naam')}`, `E-mail: ${d.get('mail')}`, `Telefoon: ${d.get('tel')}`, '', String(d.get('bericht'))].join('\r\n');
+    location.href = `mailto:${form.dataset.email}?subject=${encodeURIComponent('Bericht via de website')}&body=${encodeURIComponent(body)}`;
+    form.querySelector('[role=status]')!.textContent =
+      `Je mailprogramma opent met je bericht. Verstuur het daar. Opent er niets? Mail dan naar ${form.dataset.email}.`;
+  });
+</script>
+<style is:global>
+.con{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:0 10px 10px}
+.con form{background:#ebe9e6;border-radius:4px;padding:clamp(24px,4vw,56px);display:grid;gap:18px;grid-template-rows:auto auto auto 1fr auto auto}.con .lang{grid-template-rows:auto 1fr}
+.con label{font-weight:700;display:grid;gap:8px}.con input,.con textarea{font:inherit;font-weight:500;min-height:50px;width:100%;border:2px solid #8a8580;border-radius:4px;background:#fff;color:#161412;padding:10px 14px}
+@media(max-width:760px){.con{grid-template-columns:minmax(0,1fr)}}
+</style>

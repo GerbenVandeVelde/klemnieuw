@@ -1,0 +1,29 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { formatDate } from '../data/blog';
+
+const posts = (await getCollection('blog')).sort((a, b) => +b.data.date - +a.data.date);
+---
+<Base title="Blog" description="Nieuws uit Brouwerij De Klem in Niel.">
+<main>
+<h1 class="pagina">Uit de brouwerij</h1>
+{posts.map((p, i) => (
+<article class="post">
+<a class="steen" href={`/blog/${p.id}`} tabindex="-1" aria-hidden="true"><img src={p.data.image} alt="" loading={i ? 'lazy' : 'eager'} /></a>
+<div>
+<time datetime={p.data.date.toISOString().slice(0, 10)}>{formatDate(p.data.date)}</time>
+<h2>{p.data.title}</h2>
+<p>{p.data.excerpt}</p>
+<a class="btn g" href={`/blog/${p.id}`} aria-label={`Lees verder: ${p.data.title}`}>Lees verder</a>
+</div>
+</article>
+))}
+</main>
+</Base>
+<style is:global>
+.post{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,80px);align-items:start;padding:0 clamp(18px,4vw,56px) clamp(40px,5vw,72px)}
+.post .steen{aspect-ratio:4/3}
+@media(max-width:760px){.post{grid-template-columns:minmax(0,1fr)}}
+.post time{display:block;font-weight:700;margin-bottom:12px}.post h2{font-size:clamp(32px,3.6vw,52px);margin-bottom:20px}.post .btn{margin-top:24px}.post .steen{display:block}
+</style>

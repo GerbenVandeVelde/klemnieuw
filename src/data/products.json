@@ -1,0 +1,12 @@
+[
+  { "slug": "proeversbox", "naam": "Proeversbox", "groep": "Box", "varianten": [{ "naam": "24 x 33 cl", "prijs": 38 }] },
+  { "slug": "hellegat-blond", "naam": "Hellegat Blond", "groep": "Hellegat", "varianten": [{ "naam": "Fles", "prijs": 1.7 }, { "naam": "Doos van 24", "prijs": 35 }] },
+  { "slug": "hellegat-bruin", "naam": "Hellegat Bruin", "groep": "Hellegat", "varianten": [{ "naam": "Fles", "prijs": 1.7 }, { "naam": "Doos van 24", "prijs": 35 }] },
+  { "slug": "hellegat-tripel", "naam": "Hellegat Tripel", "groep": "Hellegat", "varianten": [{ "naam": "Fles", "prijs": 1.75 }, { "naam": "Doos van 24", "prijs": 38 }] },
+  { "slug": "rupeliaan", "naam": "Rupeliaan", "groep": "Rupeliaan", "varianten": [{ "naam": "Fles", "prijs": 1.75 }, { "naam": "75 cl", "prijs": 6 }, { "naam": "Doos van 24", "prijs": 38 }] },
+  { "slug": "rupeliaan-rouge", "naam": "Rupeliaan Rouge", "groep": "Rupeliaan", "varianten": [{ "naam": "Fles", "prijs": 1.85 }, { "naam": "Doos van 24", "prijs": 39 }] },
+  { "slug": "hellegat-glas", "naam": "Hellegat glas", "groep": "Cadeau", "extra": "33 cl", "beeld": "/images/hellegat-glas.webp", "varianten": [{ "naam": "Per stuk", "prijs": 2.5 }] },
+  { "slug": "hellegat-trui", "naam": "Hellegat trui", "groep": "Cadeau", "beeld": "/images/hellegat-trui.webp", "varianten": [{ "naam": "M", "prijs": 30 }, { "naam": "L", "prijs": 30 }, { "naam": "XL", "prijs": 30 }, { "naam": "XXL", "prijs": 30 }, { "naam": "3XL", "prijs": 30 }] },
+  { "slug": "flessenopener", "naam": "Flessenopener", "groep": "Cadeau", "beeld": "/images/flessenopener.webp", "varianten": [{ "naam": "Met gravure", "prijs": 3 }] },
+  { "slug": "kado-koupon", "naam": "Kado Koupon", "groep": "Cadeau", "beeld": "/images/logo-wit.webp", "kleur": "#161412", "inkt": "#ffffff", "varianten": [{ "naam": "€ 25", "prijs": 25 }, { "naam": "€ 50", "prijs": 50 }, { "naam": "€ 100", "prijs": 100 }] }
+]

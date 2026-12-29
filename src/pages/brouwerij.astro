@@ -1,0 +1,31 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Brouwerij" description="Hoe een hobby in de keuken uitgroeide tot Brouwerij De Klem in Niel. Boek een proeverij of vraag bier voor je event.">
+<main>
+<div class="kop"><h1>Een uit de hand gelopen hobby</h1></div>
+<section class="verhaal" aria-label="Geschiedenis">
+<div class="steen"><img src="/images/ketel-1100.webp" srcset="/images/ketel-700.webp 700w, /images/ketel-1100.webp 1100w" sizes="(max-width: 760px) 100vw, 42vw" alt="Brouwketel met het logo van De Klem in warm licht" style="object-position: 50% 70%"></div>
+<div class="tijd">
+<div><h2>2012</h2><p>Een eerste brouwsel in de keuken en veel gesmos in de hobbykamer. Bij het proeven ontstaat de naam, naar “zich klem drinken”.</p></div>
+<div><h2>Daarna</h2><p>De testbrouwsels worden echte recepten. Rupeliaan en de Hellegat bieren komen op de markt.</p></div>
+<div><h2>2022</h2><p>Precies tien jaar later brouwen we de eerste bieren van de Zoölogie Collectie.</p></div>
+</div>
+</section>
+<section class="duo">
+<div class="steen t"><h2>Kom proeven</h2><div style="display: grid; gap: 22px; justify-items: start"><p>Een bierproeverij met vrienden of collega’s? Vraag ze aan, dan spreken we samen een moment af.</p><a class="btn d" href="/contact">Proeverij aanvragen</a></div></div>
+<div class="steen t"><h2>De Klem op je event</h2><div style="display: grid; gap: 22px; justify-items: start"><p>Onze bieren schenken op je feest of festival? Laat weten waar en wanneer.</p><a class="btn d" href="/contact">Bier voor je event</a></div></div>
+</section>
+</main>
+</Base>
+<style is:global>
+.kop{background:#ebe9e6;border-radius:4px;margin:0 10px 10px;padding:clamp(30px,4.4vw,68px) clamp(26px,3.3vw,46px)}
+.kop h1{font-size:min(4.9vw,96px);white-space:nowrap}
+.verhaal{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:10px;padding:0 10px 10px}
+.verhaal .steen{height:clamp(420px,40vw,620px)}
+.tijd{display:flex;flex-direction:column;justify-content:center;padding:0 clamp(26px,5vw,80px)}
+.tijd>div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,5fr);gap:24px;align-items:baseline;padding:clamp(20px,2.6vw,38px) 0}
+.tijd>div+div{border-top:2px solid #cfccc7}
+.tijd h2{font-size:clamp(26px,2.8vw,42px)}.tijd p{font-size:18px;max-width:42ch}
+@media(max-width:760px){.kop{padding:28px 18px}.kop h1{font-size:min(8.4vw,44px);white-space:normal}.verhaal{grid-template-columns:minmax(0,1fr)}.verhaal .steen{height:300px}.tijd{padding:10px 8px}.tijd>div{grid-template-columns:minmax(0,1fr);gap:8px}}
+</style>

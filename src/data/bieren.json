@@ -1,0 +1,27 @@
+[
+  {
+    "slug": "hellegat-blond", "merk": "Hellegat", "naam": "Blond", "kort": "Blond", "alcohol": "6,5%",
+    "kleur": "#ff5a55", "inkt": "#161412",
+    "over": "Een dorstlessend doordrinkbier met veel pilsmout en een frisse toets van koriander en appelsienschil."
+  },
+  {
+    "slug": "hellegat-bruin", "merk": "Hellegat", "naam": "Bruin", "kort": "Bruin", "alcohol": "6,5%",
+    "kleur": "#5ac46a", "inkt": "#161412",
+    "over": "Vlot doordrinkbaar bruin bier met floraal-kruidige hoppen, voor een licht gerookte maar zachte afdronk."
+  },
+  {
+    "slug": "hellegat-tripel", "merk": "Hellegat", "naam": "Tripel", "kort": "Tripel", "alcohol": "8,5%",
+    "kleur": "#5f5aa8", "inkt": "#ffffff",
+    "over": "De blond als basis, maar met meer mout, meer hop, meer kruiden en vooral meer smaak."
+  },
+  {
+    "slug": "rupeliaan", "merk": "Rupeliaan", "naam": "Tripel Hop", "kort": "Rupeliaan", "alcohol": "8,5%",
+    "kleur": "#54573f", "inkt": "#ffffff",
+    "over": "Amberkleurig degustatiebier met karamelmout. Drie hopsoorten houden kruidig en fruitig in balans."
+  },
+  {
+    "slug": "rupeliaan-rouge", "merk": "Rupeliaan", "naam": "Rouge", "kort": "Rouge", "alcohol": "8,5%",
+    "kleur": "#96392b", "inkt": "#ffffff",
+    "over": "Rood degustatiebier met kersen- en kriekensap. De kers geeft zoet, de kriek houdt het fris."
+  }
+]

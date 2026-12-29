@@ -1,0 +1,11 @@
+---
+import Base from '../layouts/Base.astro';
+import html from '../data/verkoopvoorwaarden.html?raw';
+---
+<Base title="Verkoopvoorwaarden" description="De verkoopvoorwaarden van Brouwerij De Klem.">
+<main class="voorwaarden" set:html={html} />
+</Base>
+<style is:global>
+.voorwaarden{max-width:900px;padding:clamp(28px,4vw,56px) clamp(18px,4vw,56px) clamp(56px,7vw,96px)}
+.voorwaarden h1{font-size:min(6vw,54px)}.voorwaarden h2{font-size:26px;margin-top:44px}.voorwaarden h3{font-size:19px;margin-top:30px}.voorwaarden p{margin-top:12px}
+</style>
