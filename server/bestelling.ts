@@ -1,4 +1,4 @@
-import producten from '../src/data/products.json' with { type: 'json' };
+import producten from '../src/data/products.json';
 
 export const MAX_PER_REGEL = 99;
 export const MAX_CENT = 150_000; // € 1.500: grotere bestellingen gaan via de brouwerij zelf
