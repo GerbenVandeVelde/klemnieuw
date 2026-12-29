@@ -22,6 +22,46 @@ Voorbeeldsite voor klemnieuw.valdrix.be, gebouwd met [Astro](https://astro.build
 - `src/data/site.ts`: menu, telefoon en e-mailadressen
 - `public/images`: foto's en logo's
 
+## Betalen met Mollie
+
+De klant betaalt op de pagina van Mollie. Kaart- en bankgegevens komen nooit op deze website.
+
+Zet in Cloudflare bij het Pages-project, onder Settings > Variables and Secrets, **alleen voor Production**:
+
+| Naam | Soort | Waarde |
+| --- | --- | --- |
+| `MOLLIE_API_KEY` | geheim | begin met de testsleutel, die begint met `test_` |
+| `SITE_URL` | tekst | `https://klemnieuw.valdrix.be` |
+| `RESEND_API_KEY` | geheim | sleutel van [Resend](https://resend.com), met enkel recht om te versturen |
+| `MAIL_FROM` | tekst | afzender op een domein dat in Resend bevestigd is |
+| `ORDER_EMAIL` | tekst | adres dat de bestellingen krijgt |
+
+Start daarna een nieuwe deployment. Met een testsleutel mogen de drie regels voor mail nog leeg blijven.
+Met een live-sleutel weigert de shop te betalen zolang ze ontbreken.
+
+**Zet een sleutel nooit in GitHub, in een chat of in een mail.** Gebeurt het toch, maak dan meteen een nieuwe in Mollie.
+
+### Hoe het beveiligd is
+
+- De server berekent het bedrag met `src/data/products.json`. Prijzen uit de browser worden niet gelezen.
+- Een melding "betaald" wordt nooit geloofd: de server vraagt de status zelf op bij Mollie.
+- Een terugbetaling of herhaalde melding geeft geen tweede bestelmail.
+- Er is geen eigen database. Naam, e-mail en bestelling staan bij Mollie en in de bestelmail.
+- Bestellen kan alleen vanaf `SITE_URL`, dus niet via het `.pages.dev`-adres.
+- De browser voert alleen scripts van deze site uit (`public/_headers`).
+
+### Ook instellen
+
+- Cloudflare, bij het domein onder Security: een rate limiting rule voor het pad `/api/betalen`, bijvoorbeeld 5 aanvragen per 10 seconden per IP, actie Block. Dat kan met het gratis plan. Zet er `/api/mollie-webhook` niet bij.
+- Tweestapsverificatie op Mollie, Cloudflare, GitHub, Resend en de mailbox voor bestellingen.
+- Vergelijk regelmatig de bestelmails met de betalingen in Mollie. Ligt de maildienst uren plat, dan kan een mail ontbreken. Mollie is altijd juist.
+
+### Bestanden
+
+- `functions/api`: betaling starten, melding van Mollie, status voor de bedankpagina
+- `server`: controle van de bestelling, Mollie en mail
+- `tests`: `npm test` probeert ook misbruik uit
+
 ## Lokaal bekijken
 
 Nodig: Node.js 24.
@@ -33,7 +73,8 @@ Nodig: Node.js 24.
 
 - `public/_headers`: haal de regel `X-Robots-Tag: noindex` weg. Die houdt het voorbeeld uit Google.
 - `astro.config.mjs`: zet bij `site` het echte adres.
-- Betalen: bestellen opent nu een ingevulde e-mail naar de webshop.
+- Betalen: vervang de testsleutel van Mollie door de echte (zie hieronder).
+- Verzendkosten: de shop biedt nu alleen afhalen in de brouwerij aan.
 - Contactformulier: dat opent nu ook een e-mail. Rechtstreeks versturen vraagt een maildienst.
 - Alcoholpercentages van Rupeliaan en Rupeliaan Rouge laten bevestigen door de brouwerij.
 - Verkoopvoorwaarden nakijken: er staat nog in dat klantgegevens bij One.com bewaard worden.

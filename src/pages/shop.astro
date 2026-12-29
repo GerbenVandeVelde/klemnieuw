@@ -1,7 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
 import { bieren, euro, product, products } from '../data/shop';
-import { site } from '../data/site';
 
 const box = product('proeversbox');
 const kaarten = products.filter((p) => p !== box).map((p) => {
@@ -21,12 +20,20 @@ const filters = ['Alles', 'Hellegat', 'Rupeliaan', 'Cadeau'];
 ---
 <Base title="Shop" description="Bestel Hellegat, Rupeliaan, de proeversbox, glazen en geschenken van Brouwerij De Klem.">
 <button slot="knop" type="button" class="tik mandknop" aria-expanded="false" aria-controls="mand">Mand (<span id="aantal">0</span>)</button>
-<div slot="paneel" id="mand" class="mand dicht" role="region" aria-label="Winkelmand" data-email={site.shopEmail}>
+<div slot="paneel" id="mand" class="mand dicht" role="region" aria-label="Winkelmand">
 <h2>Je mand</h2>
 <div id="regels"></div>
 <p id="leeg">Nog leeg. Begin met een proeversbox?</p>
 <div class="totaal"><strong>Totaal</strong><span class="slab" id="totaal">{euro(0)}</span></div>
-<button type="button" class="btn d" id="bestel" disabled>Bestel via e-mail</button>
+<form id="kassa" hidden>
+<p>Je haalt je bestelling af in de brouwerij in Niel.</p>
+<label>Voornaam<input name="voornaam" autocomplete="given-name" minlength="2" maxlength="60" required /></label>
+<label>Achternaam<input name="achternaam" autocomplete="family-name" minlength="2" maxlength="60" required /></label>
+<label>E-mail<input name="email" type="email" autocomplete="email" maxlength="254" required /></label>
+<label class="vink"><input name="akkoord" type="checkbox" required /><span>Ik ben minstens 16 jaar en ga akkoord met de <a href="/verkoopvoorwaarden" target="_blank">verkoopvoorwaarden</a>.</span></label>
+<button type="submit" class="btn d" id="bestel">Bestellen en betalen</button>
+</form>
+<noscript><p>Zet JavaScript aan om online te bestellen.</p></noscript>
 <p role="status" id="melding"></p>
 </div>
 <main class="winkel">
@@ -60,13 +67,15 @@ const filters = ['Alles', 'Hellegat', 'Rupeliaan', 'Cadeau'];
   const paneel = $('#mand');
   const mandknop = $('.mandknop');
   const bestel = $<HTMLButtonElement>('#bestel');
+  const kassa = $<HTMLFormElement>('#kassa');
+  const MAX = 99;
 
   // Elke regel in de mand heeft als sleutel "product|keuze".
   const prijzen = new Map(products.flatMap((p) => p.varianten.map((v) => [`${p.slug}|${v.naam}`, { naam: p.naam, keuze: v.naam, prijs: v.prijs }] as const)));
   let mand: Record<string, number> = {};
   try {
     const bewaard = JSON.parse(localStorage.getItem('mand') ?? '{}');
-    for (const k in bewaard) if (prijzen.has(k) && Number.isInteger(bewaard[k]) && bewaard[k] > 0) mand[k] = bewaard[k];
+    for (const k in bewaard) if (prijzen.has(k) && Number.isInteger(bewaard[k]) && bewaard[k] > 0) mand[k] = Math.min(bewaard[k], MAX);
   } catch {}
 
   const totaal = () => Object.entries(mand).reduce((som, [k, n]) => som + n * prijzen.get(k)!.prijs, 0);
@@ -102,12 +111,12 @@ const filters = ['Alles', 'Hellegat', 'Rupeliaan', 'Cadeau'];
     $('#leeg').hidden = regels.length > 0;
     $('#totaal').textContent = euro(totaal());
     $('#aantal').textContent = String(Object.values(mand).reduce((a, n) => a + n, 0));
-    bestel.disabled = !regels.length;
+    kassa.hidden = !regels.length;
     $('#melding').textContent = '';
   }
 
   function wijzig(sleutel: string, stap: number) {
-    const n = (mand[sleutel] ?? 0) + stap;
+    const n = Math.min((mand[sleutel] ?? 0) + stap, MAX);
     if (n > 0) mand[sleutel] = n;
     else delete mand[sleutel];
     try { localStorage.setItem('mand', JSON.stringify(mand)); } catch {}
@@ -166,16 +175,37 @@ const filters = ['Alles', 'Hellegat', 'Rupeliaan', 'Cadeau'];
     document.querySelectorAll<HTMLElement>('.kaart').forEach((k) => (k.hidden = f.dataset.filter !== 'Alles' && k.dataset.groep !== f.dataset.filter));
   }));
 
-  // Nog geen online betaling: de knop maakt een bestelmail. Hier kan later Mollie komen.
-  bestel.addEventListener('click', () => {
-    const regels = Object.entries(mand).map(([k, n]) => {
-      const p = prijzen.get(k)!;
-      return `${n} x ${p.naam} (${p.keuze}), ${euro(p.prijs)} per stuk`;
-    });
-    const body = ['Hallo,', '', 'Ik wil graag bestellen:', ...regels, '', `Totaal: ${euro(totaal())}`, '', 'Naam:', 'Telefoonnummer:', ''].join('\r\n');
-    location.href = `mailto:${paneel.dataset.email}?subject=${encodeURIComponent('Bestelling via de website')}&body=${encodeURIComponent(body)}`;
-    $('#melding').textContent = `Je mailprogramma opent met je bestelling. Verstuur ze daar. Opent er niets? Mail dan naar ${paneel.dataset.email}.`;
+  // De browser stuurt alleen producten en aantallen. De server rekent zelf uit wat het kost.
+  let bezig = false;
+  const zetBezig = (aan: boolean) => {
+    bezig = bestel.disabled = aan;
+    bestel.textContent = aan ? 'Even geduld' : 'Bestellen en betalen';
+  };
+  kassa.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (bezig) return;
+    zetBezig(true);
+    $('#melding').textContent = '';
+    const d = new FormData(kassa);
+    let fout = 'We krijgen geen verbinding. Probeer het opnieuw.';
+    try {
+      const r = await fetch('/api/betalen', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ voornaam: d.get('voornaam'), achternaam: d.get('achternaam'), email: d.get('email'), akkoord: d.get('akkoord') === 'on', mand }),
+      });
+      const antwoord = await r.json();
+      if (r.ok && new URL(antwoord.url).protocol === 'https:') {
+        location.assign(antwoord.url);
+        return;
+      }
+      if (typeof antwoord.fout === 'string') fout = antwoord.fout;
+    } catch {}
+    zetBezig(false);
+    $('#melding').textContent = fout;
   });
+  // Wie met de terugknop van Mollie terugkomt, moet opnieuw kunnen betalen.
+  window.addEventListener('pageshow', (e) => { if (e.persisted) zetBezig(false); });
 
   toon();
 </script>
@@ -203,6 +233,9 @@ const filters = ['Alles', 'Hellegat', 'Rupeliaan', 'Cadeau'];
 .k .regel .tik{width:44px;height:44px;background:#ebe9e6;border-radius:4px;font-size:20px}.regel b{min-width:1.4em;text-align:center}
 .totaal{display:flex;justify-content:space-between;align-items:baseline;border-top:3px solid #161412;margin-top:6px;padding:14px 0}.totaal .slab{font-size:26px}
 .mand .btn{width:100%}.k .btn:disabled{background:#cfccc7;color:#55504b;cursor:default;transform:none}#melding{font-size:15px;margin-top:10px}
+.mand form{display:grid;gap:12px}.mand form[hidden]{display:none}.mand label{display:grid;gap:4px;font-weight:700;font-size:15px}
+.mand input:not([type=checkbox]){font:inherit;font-size:16px;font-weight:500;min-height:46px;width:100%;border:2px solid #8a8580;border-radius:4px;background:#fff;color:#161412;padding:8px 12px}
+.mand .vink{grid-template-columns:24px 1fr;gap:10px;font-weight:500}.vink input{width:22px;height:22px;margin:1px 0 0;accent-color:#161412}
 .winkel{max-width:1440px;margin:auto;padding:clamp(28px,4vw,56px) clamp(10px,4vw,56px) clamp(56px,7vw,96px)}
 .winkel h1{font-size:clamp(48px,7.4vw,108px);margin-bottom:clamp(24px,3vw,40px)}
 .boxtekst{padding:clamp(26px,3.4vw,52px);display:flex;flex-direction:column;justify-content:space-between;gap:26px;align-items:flex-start}.boxtekst h2{font-size:clamp(38px,4.4vw,62px);margin-bottom:16px}.boxtekst p{font-size:19px}

@@ -1,0 +1,38 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../data/site';
+---
+<Base title="Je bestelling">
+<main style="padding: 0 clamp(18px, 4vw, 56px) 120px" aria-live="polite">
+<h1 class="pagina" style="padding-inline: 0" id="kop">Even kijken</h1>
+<p style="font-size: 19px; margin-bottom: 28px; max-width: 52ch" id="uitleg">We vragen de status van je betaling op.</p>
+<p style="margin-bottom: 28px">Vragen? Bel <a href={site.phoneHref}>{site.phone}</a> of mail <a href={`mailto:${site.shopEmail}`}>{site.shopEmail}</a>.</p>
+<a class="btn d" href="/shop">Naar de shop</a>
+</main>
+</Base>
+<script>
+  const zet = (kop: string, uitleg: string) => {
+    document.querySelector('#kop')!.textContent = kop;
+    document.querySelector('#uitleg')!.textContent = uitleg;
+  };
+
+  async function kijk(poging = 0) {
+    let s: { status: string; nummer?: string; test?: boolean } = { status: 'onbekend' };
+    try { s = await (await fetch('/api/status', { cache: 'no-store' })).json(); } catch {}
+    const proef = s.test ? ' Dit was een test, er is geen echt geld betaald.' : '';
+    if (s.status === 'betaald') {
+      try { localStorage.removeItem('mand'); } catch {}
+      zet('Bedankt, het is betaald', `Je bestelnummer is ${s.nummer}. Noteer het. Bel ons om een moment af te spreken om je bestelling af te halen in Niel.${proef}`);
+    } else if (s.status === 'bezig' && poging < 5) {
+      zet('Even geduld', 'We wachten op de bevestiging van je betaling.');
+      setTimeout(() => kijk(poging + 1), 3000);
+    } else if (s.status === 'bezig') {
+      zet('Nog niet bevestigd', `Je betaling is nog niet afgerond of nog niet bevestigd. Je bestelnummer is ${s.nummer}. Betaal niet opnieuw als het bedrag al van je rekening is.${proef}`);
+    } else if (s.status === 'mislukt') {
+      zet('De betaling is niet gelukt', `Er is niets betaald. Je mand is bewaard, dus je kunt het opnieuw proberen.${proef}`);
+    } else {
+      zet('Je betaling nakijken', 'We kunnen je betaling hier niet tonen. Heb je betaald? Betaal dan niet opnieuw en neem contact met ons op als je geen bevestiging krijgt.');
+    }
+  }
+  kijk();
+</script>
